@@ -217,3 +217,34 @@ jobs:
             release-staging/cxs-cli-*
             release-staging/cxs-shim-*
             release-staging/SHA256SUMS
+
+  crates-io:
+    needs: [prepare, publish]
+    if: needs.prepare.outputs.should-publish == 'true'
+    runs-on: ubuntu-24.04
+    env:
+      CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Publish workspace crates to crates.io
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${CARGO_REGISTRY_TOKEN:-}" ]; then
+            echo "::warning::CARGO_REGISTRY_TOKEN is not configured; skipping crates.io publish."
+            exit 0
+          fi
+          version=$(sed -n '/^\[workspace.package\]/,/^\[/p' Cargo.toml | sed -n 's/^version = "\(.*\)"/\1/p' | head -n 1)
+          for crate in cxs-core cxs-mux cxs-ssh cxs-install cxs-sessions cxs-bridge cxs-probe cxs-shim cxs-cli; do
+            status=$(curl -sS -o /dev/null -w '%{http_code}' -A "codex-shuttle-release" "https://crates.io/api/v1/crates/$crate/$version")
+            if [ "$status" = "200" ]; then
+              echo "$crate $version is already published; skipping."
+              continue
+            fi
+            if [ "$status" != "404" ]; then
+              echo "unexpected crates.io API status $status for $crate $version" >&2
+              exit 1
+            fi
+            cargo publish --locked -p "$crate"
+          done

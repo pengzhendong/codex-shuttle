@@ -30,8 +30,13 @@ only one stage of the release process.
 ## crates.io
 
 The workspace crates are also published to crates.io so users with a Rust
-toolchain can run `cargo install cxs-cli`. Publishing is manual and must follow
-dependency order:
+toolchain can run `cargo install cxs-cli`. The `crates-io` job in
+`.github/workflows/release.yml` publishes the current workspace version in
+dependency order after a Shuttle release succeeds, using the
+`CARGO_REGISTRY_TOKEN` repository secret; crates whose version already exists on
+crates.io are skipped, so retries are safe.
+
+To publish manually:
 
 ```bash
 cargo login
