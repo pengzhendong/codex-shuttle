@@ -23,9 +23,31 @@ run. `workflow_dispatch` can publish a specific stable version. Older releases
 remain available for older desktop-bundled Codex versions.
 
 The supported runner, Rust target, architecture alias, CLI asset, and shim
-asset mapping lives in `runtime/platforms.json`. The installer and both CI
-workflows consume that manifest so a platform cannot be added to only one
-stage of the release process.
+asset mapping lives in `crates/cxs-install/data/platforms.json`. The installer
+and both CI workflows consume that manifest so a platform cannot be added to
+only one stage of the release process.
+
+## crates.io
+
+The workspace crates are also published to crates.io so users with a Rust
+toolchain can run `cargo install cxs-cli`. The `crates-io` job in
+`.github/workflows/release.yml` publishes the current workspace version in
+dependency order after a Shuttle release succeeds, using the
+`CARGO_REGISTRY_TOKEN` repository secret; crates whose version already exists on
+crates.io are skipped, so retries are safe.
+
+To publish manually:
+
+```bash
+cargo login
+for crate in cxs-core cxs-mux cxs-ssh cxs-install cxs-sessions cxs-bridge cxs-probe cxs-shim cxs-cli; do
+  cargo publish --locked -p "$crate"
+done
+```
+
+crates.io versions are immutable: bump `[workspace.package] version` and the
+`cxs-*` versions in `[workspace.dependencies]` together before publishing a new
+version of an already-published crate.
 
 ## Install and activation
 

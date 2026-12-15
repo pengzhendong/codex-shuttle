@@ -72,6 +72,12 @@ Windows 安装器会把 `cxs.exe` 放到 `%LOCALAPPDATA%\Programs\codex-shuttle\
 
 也可以前往 [Releases](https://github.com/pengzhendong/codex-shuttle/releases) 手动下载并校验文件。
 
+如果本机有 Rust 工具链（Rust 1.85+），也可以通过 crates.io 安装 `cxs`：
+
+```bash
+cargo install cxs-cli
+```
+
 ### 2. 准备 SSH
 
 在 `~/.ssh/config` 中创建或复用普通主机别名，并确认密钥登录无需输入密码：

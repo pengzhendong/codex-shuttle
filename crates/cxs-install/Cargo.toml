@@ -1,5 +1,6 @@
 [package]
 name = "cxs-install"
+description = "Remote Codex and shim installation for Codex Shuttle"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -8,8 +9,8 @@ rust-version.workspace = true
 
 [dependencies]
 anyhow.workspace = true
-cxs-core = { path = "../cxs-core" }
-cxs-ssh = { path = "../cxs-ssh" }
+cxs-core.workspace = true
+cxs-ssh.workspace = true
 hex.workspace = true
 serde.workspace = true
 serde_json.workspace = true

@@ -72,6 +72,12 @@ The Windows installer places `cxs.exe` under `%LOCALAPPDATA%\Programs\codex-shut
 
 You can also download and verify a binary manually from [Releases](https://github.com/pengzhendong/codex-shuttle/releases).
 
+With a Rust toolchain (Rust 1.85+), you can also install `cxs` from crates.io:
+
+```bash
+cargo install cxs-cli
+```
+
 ### 2. Prepare SSH
 
 Create or reuse a normal host alias in `~/.ssh/config`, then confirm key-based login works without a prompt:

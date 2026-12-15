@@ -1,5 +1,6 @@
 [package]
 name = "cxs-shim"
+description = "Remote shim for Codex Shuttle"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -12,8 +13,8 @@ path = "src/main.rs"
 
 [dependencies]
 anyhow.workspace = true
-cxs-core = { path = "../cxs-core" }
-cxs-mux = { path = "../cxs-mux" }
+cxs-core.workspace = true
+cxs-mux.workspace = true
 dirs.workspace = true
 serde.workspace = true
 serde_json.workspace = true
@@ -26,7 +27,7 @@ nix.workspace = true
 workspace = true
 
 [dev-dependencies]
-cxs-bridge = { path = "../cxs-bridge" }
+cxs-bridge.workspace = true
 futures-util.workspace = true
 tempfile.workspace = true
 tokio-tungstenite.workspace = true

@@ -184,7 +184,7 @@ struct PlatformManifest {
 }
 
 static PLATFORM_MANIFEST: LazyLock<PlatformManifest> = LazyLock::new(|| {
-    serde_json::from_str(include_str!("../../../runtime/platforms.json"))
+    serde_json::from_str(include_str!("../data/platforms.json"))
         .expect("bundled platform manifest must be valid")
 });
 
