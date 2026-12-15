@@ -80,7 +80,7 @@ def main():
     workspace = cargo.split("[workspace.package]", 1)[1].split("\n[", 1)[0]
     shuttle_version = re.search(r'^version = "([^"]+)"', workspace, re.MULTILINE)[1]
     versions = re.findall(r"^[0-9]+\.[0-9]+\.[0-9]+$", Path("runtime/codex-versions.txt").read_text(), re.MULTILINE)
-    platforms = json.loads(Path("runtime/platforms.json").read_text())["platforms"]
+    platforms = json.loads(Path("crates/cxs-install/data/platforms.json").read_text())["platforms"]
     targets = [platform["rust_target"] for platform in platforms if platform["remote"]]
     requested = os.environ.get("REQUESTED_CODEX_VERSION", "")
     push_tag = ""

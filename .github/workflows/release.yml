@@ -186,7 +186,7 @@ jobs:
             echo
             echo '| Platform | Download | Purpose |'
             echo '| --- | --- | --- |'
-            jq -r '.platforms[] | select(.cli_asset != null) | [.runner_os, .runner_arch, .cli_asset] | @tsv' runtime/platforms.json |
+            jq -r '.platforms[] | select(.cli_asset != null) | [.runner_os, .runner_arch, .cli_asset] | @tsv' crates/cxs-install/data/platforms.json |
             while IFS=$'\t' read -r platform arch asset; do
               printf '| %s %s | [`%s`](https://github.com/%s/releases/download/%s/%s) | Codex Shuttle CLI |\n' "$platform" "$arch" "$asset" "$GITHUB_REPOSITORY" "$RELEASE_TAG" "$asset"
             done
@@ -197,7 +197,7 @@ jobs:
             echo
             echo '| Platform | File | Purpose |'
             echo '| --- | --- | --- |'
-            jq -r '.platforms[] | select(.remote) | [.runner_os, .runner_arch, .shim_asset] | @tsv' runtime/platforms.json |
+            jq -r '.platforms[] | select(.remote) | [.runner_os, .runner_arch, .shim_asset] | @tsv' crates/cxs-install/data/platforms.json |
             while IFS=$'\t' read -r platform arch asset; do
               printf '| %s %s | [`%s`](https://github.com/%s/releases/download/%s/%s) | SSH/Yamux remote shim |\n' "$platform" "$arch" "$asset" "$GITHUB_REPOSITORY" "$RELEASE_TAG" "$asset"
             done

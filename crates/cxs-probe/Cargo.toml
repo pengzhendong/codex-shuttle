@@ -1,5 +1,6 @@
 [package]
 name = "cxs-probe"
+description = "Remote platform probing for Codex Shuttle"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -9,9 +10,9 @@ rust-version.workspace = true
 [dependencies]
 anyhow.workspace = true
 clap.workspace = true
-cxs-ssh = { path = "../cxs-ssh" }
-cxs-core = { path = "../cxs-core" }
-cxs-install = { path = "../cxs-install" }
+cxs-ssh.workspace = true
+cxs-core.workspace = true
+cxs-install.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tempfile.workspace = true

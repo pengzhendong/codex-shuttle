@@ -1,5 +1,6 @@
 [package]
 name = "cxs-bridge"
+description = "Bridge between the Codex Shuttle CLI and remote sessions"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -10,9 +11,9 @@ rust-version.workspace = true
 anyhow.workspace = true
 base64.workspace = true
 clap.workspace = true
-cxs-core = { path = "../cxs-core" }
-cxs-mux = { path = "../cxs-mux" }
-cxs-ssh = { path = "../cxs-ssh" }
+cxs-core.workspace = true
+cxs-mux.workspace = true
+cxs-ssh.workspace = true
 futures-util.workspace = true
 serde_json.workspace = true
 subtle.workspace = true

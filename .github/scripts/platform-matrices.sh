@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-manifest=${1:-runtime/platforms.json}
+manifest=${1:-crates/cxs-install/data/platforms.json}
 output=${2:-${GITHUB_OUTPUT:-}}
 
 test -f "$manifest"
