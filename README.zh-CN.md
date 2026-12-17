@@ -185,7 +185,7 @@ shim 只拦截桌面 App Server 启动和 Shuttle 隐藏 agent 命令；其他 `
 
 ## 发布与兼容性
 
-GitHub Actions 每天北京时间 08:17 检查一次 OpenAI 稳定 `rust-vX.Y.Z` 标签，并按顺序补齐每个尚未发布的版本。只有 macOS ARM64、macOS x64、Windows x64、Linux x64、Linux ARM64 的格式、Clippy 和全部 workspace 测试，以及每个受支持服务器平台的真实官方包 SSH 端到端测试全部通过，同时所有 CLI 与 shim 构建成功，才会发布绑定版本的 Shuttle Release。针对具体桌面端和服务器仍可用 `cxs doctor` 做实时检查。构建失败不会生成半成品，并会在下一轮自动重试。
+GitHub Actions 每天北京时间 08:17 检查一次 OpenAI 稳定 `rust-vX.Y.Z` 标签，优先发布最新的尚未发布版本，之后再逐日补齐较旧的版本。只有 macOS ARM64、macOS x64、Windows x64、Linux x64、Linux ARM64 的格式、Clippy 和全部 workspace 测试，以及每个受支持服务器平台的真实官方包 SSH 端到端测试全部通过，同时所有 CLI 与 shim 构建成功，才会发布绑定版本的 Shuttle Release。针对具体桌面端和服务器仍可用 `cxs doctor` 做实时检查。构建失败不会生成半成品，并会在下一轮自动重试。
 
 每个桌面 CLI 都内置完整 Shuttle Release 标签，从该不可变 Release 下载 shim，并从匹配的 OpenAI Release 下载官方 Codex。详见[发布与安装流程](docs/runtime-release.md)和[兼容性说明](docs/compatibility.md)。
 

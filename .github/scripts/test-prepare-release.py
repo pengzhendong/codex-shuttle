@@ -56,9 +56,16 @@ class PreparationTests(unittest.TestCase):
         result, _ = self.select({"0.161.0": None, "0.162.0": ready_release()})
         self.assertEqual(result, ("0.162.0", True))
 
-    def test_oldest_ready_unpublished_version_is_selected(self):
+    def test_newest_ready_unpublished_version_is_selected(self):
         result, _ = self.select({"0.162.0": ready_release(), "0.161.0": ready_release()})
-        self.assertEqual(result, ("0.161.0", True))
+        self.assertEqual(result, ("0.162.0", True))
+
+    def test_published_newest_falls_back_to_next_newest_unpublished(self):
+        result, _ = self.select(
+            {"0.163.0": ready_release(), "0.162.0": ready_release(), "0.161.0": ready_release()},
+            published=("0.163.0",),
+        )
+        self.assertEqual(result, ("0.162.0", True))
 
     def test_published_versions_are_skipped_before_upstream_lookup(self):
         result, calls = self.select({"0.160.1": None, "0.161.0": ready_release()}, published=("0.160.1",))

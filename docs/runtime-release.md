@@ -8,8 +8,10 @@ Windows CLIs plus the Linux and macOS shims.
 
 1. Every day, GitHub Actions discovers stable OpenAI `rust-vX.Y.Z` tags at or
    above the baseline in `runtime/codex-versions.txt`.
-2. It selects the oldest version without a matching
-   `v<shuttle-version>-codex.<codex-version>` Shuttle release.
+2. It selects the newest version without a matching
+   `v<shuttle-version>-codex.<codex-version>` Shuttle release, so a new
+   workspace version immediately covers the current Codex version and older
+   unpublished versions are backfilled by later daily runs.
 3. The workflow verifies that OpenAI published official packages for Linux
    x86_64, Linux arm64, Apple Silicon macOS, and Intel macOS. Formatting, Clippy,
    and all workspace tests run natively on macOS ARM64, macOS x64, Windows x64,
