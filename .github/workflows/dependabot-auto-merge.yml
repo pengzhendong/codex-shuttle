@@ -1,0 +1,76 @@
+name: Dependabot auto-merge
+
+permissions:
+  actions: write
+  contents: write
+  pull-requests: write
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+jobs:
+  dependabot:
+    if: >
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Auto-merge passing Dependabot PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+        run: |
+          set -euo pipefail
+
+          pr=$(gh api "repos/$REPO/actions/runs/$RUN_ID" -q '.pull_requests[0].number // empty')
+          if [ -z "$pr" ]; then
+            echo "No pull request associated with run $RUN_ID; skipping."
+            exit 0
+          fi
+
+          author=$(gh api "repos/$REPO/issues/$pr" -q '.user.login')
+          if [ "$author" != "dependabot[bot]" ]; then
+            echo "PR #$pr author is $author; skipping."
+            exit 0
+          fi
+
+          draft=$(gh pr view "$pr" --repo "$REPO" --json isDraft -q '.isDraft')
+          if [ "$draft" = "true" ]; then
+            echo "PR #$pr is a draft; skipping."
+            exit 0
+          fi
+
+          if [ "$CONCLUSION" = "success" ]; then
+            pr_head=$(gh pr view "$pr" --repo "$REPO" --json headRefOid -q '.headRefOid')
+            if [ "$pr_head" != "$HEAD_SHA" ]; then
+              echo "PR #$pr head $pr_head differs from tested commit $HEAD_SHA; skipping."
+              exit 0
+            fi
+            gh pr merge "$pr" --repo "$REPO" --squash --auto --delete-branch
+            echo "Auto-merge enabled for PR #$pr."
+            exit 0
+          fi
+
+          if [ "$CONCLUSION" = "cancelled" ] || [ "$CONCLUSION" = "failure" ]; then
+            if [ "$RUN_ATTEMPT" -ge 3 ]; then
+              echo "Run $RUN_ID already retried ($RUN_ATTEMPT attempts); leaving PR #$pr for manual review."
+              exit 0
+            fi
+            non_green=$(gh api "repos/$REPO/actions/runs/$RUN_ID/jobs?per_page=100" --paginate \
+              -q '.jobs[] | select(.conclusion != "success" and .conclusion != "skipped" and .conclusion != null) | [.conclusion, .runner_name] | @tsv')
+            total=$(printf '%s\n' "$non_green" | grep -c . || true)
+            queue_cancelled=$(printf '%s\n' "$non_green" | awk -F'\t' '$1 == "cancelled" && $2 == ""' | grep -c . || true)
+            if [ "$total" -gt 0 ] && [ "$queue_cancelled" -eq "$total" ]; then
+              gh run rerun "$RUN_ID" --repo "$REPO" --failed
+              echo "All non-green jobs never acquired a runner; rerunning run $RUN_ID."
+              exit 0
+            fi
+          fi
+
+          echo "Run $RUN_ID concluded '$CONCLUSION' with real failures; leaving PR #$pr open."
