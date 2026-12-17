@@ -5,6 +5,7 @@ import io
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 import unittest
@@ -15,6 +16,9 @@ spec = importlib.util.spec_from_file_location("prepare_release", Path(__file__).
 prepare = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(prepare)
 TARGETS = ["aarch64-apple-darwin", "x86_64-unknown-linux-musl"]
+CARGO = (Path(__file__).resolve().parents[2] / "Cargo.toml").read_text()
+WORKSPACE = CARGO.split("[workspace.package]", 1)[1].split("\n[", 1)[0]
+SHUTTLE_VERSION = re.search(r'^version = "([^"]+)"', WORKSPACE, re.MULTILINE)[1]
 
 
 def ready_release():
@@ -56,9 +60,16 @@ class PreparationTests(unittest.TestCase):
         result, _ = self.select({"0.161.0": None, "0.162.0": ready_release()})
         self.assertEqual(result, ("0.162.0", True))
 
-    def test_oldest_ready_unpublished_version_is_selected(self):
+    def test_newest_ready_unpublished_version_is_selected(self):
         result, _ = self.select({"0.162.0": ready_release(), "0.161.0": ready_release()})
-        self.assertEqual(result, ("0.161.0", True))
+        self.assertEqual(result, ("0.162.0", True))
+
+    def test_published_newest_falls_back_to_next_newest_unpublished(self):
+        result, _ = self.select(
+            {"0.163.0": ready_release(), "0.162.0": ready_release(), "0.161.0": ready_release()},
+            published=("0.163.0",),
+        )
+        self.assertEqual(result, ("0.162.0", True))
 
     def test_published_versions_are_skipped_before_upstream_lookup(self):
         result, calls = self.select({"0.160.1": None, "0.161.0": ready_release()}, published=("0.160.1",))
@@ -124,7 +135,7 @@ class PreparationTests(unittest.TestCase):
     def test_workflow_outputs_and_push_version_selection(self):
         cases = [
             ("schedule", "", "", ("", False), "", ""),
-            ("workflow_dispatch", "", "0.161.0", ("0.161.0", True), "0.161.0", "v0.3.2-codex.0.161.0"),
+            ("workflow_dispatch", "", "0.161.0", ("0.161.0", True), "0.161.0", f"v{SHUTTLE_VERSION}-codex.0.161.0"),
             ("push", "v0.3.3-codex.0.161.0", "", ("0.161.0", True), "0.161.0", "v0.3.3-codex.0.161.0"),
             ("push", "v0.3.2", "", ("0.150.1", True), "0.150.1", "v0.3.2"),
         ]

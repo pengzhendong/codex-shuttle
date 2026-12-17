@@ -8,8 +8,10 @@ Windows CLIs plus the Linux and macOS shims.
 
 1. Every day, GitHub Actions discovers stable OpenAI `rust-vX.Y.Z` tags at or
    above the baseline in `runtime/codex-versions.txt`.
-2. It selects the oldest version without a matching
-   `v<shuttle-version>-codex.<codex-version>` Shuttle release.
+2. It selects the newest version without a matching
+   `v<shuttle-version>-codex.<codex-version>` Shuttle release, so a new
+   workspace version immediately covers the current Codex version and older
+   unpublished versions are backfilled by later daily runs.
 3. The workflow verifies that OpenAI published official packages for Linux
    x86_64, Linux arm64, Apple Silicon macOS, and Intel macOS. Formatting, Clippy,
    and all workspace tests run natively on macOS ARM64, macOS x64, Windows x64,
@@ -30,11 +32,23 @@ only one stage of the release process.
 ## crates.io
 
 The workspace crates are also published to crates.io so users with a Rust
-toolchain can run `cargo install cxs-cli`. The `crates-io` job in
-`.github/workflows/release.yml` publishes the current workspace version in
-dependency order after a Shuttle release succeeds, using the
-`CARGO_REGISTRY_TOKEN` repository secret; crates whose version already exists on
-crates.io are skipped, so retries are safe.
+toolchain can run `cargo install cxs-cli`. The `Publish crates.io` workflow
+(`.github/workflows/publish-crates.yml`) publishes the current workspace version
+in dependency order after CI passes on `master` or after a Release run succeeds,
+using the `CARGO_REGISTRY_TOKEN` repository secret. It skips crates whose
+version already exists on crates.io, so retries are safe, and it waits until a
+GitHub Release tagged `v<workspace-version>-codex.*` exists for the current
+workspace version.
+
+crates.io versions follow the workspace crate version, not the Codex runtime
+version. Routine Codex version releases at the same workspace version do not
+publish a new crates.io version; bump `[workspace.package] version` and the
+`cxs-*` versions in `[workspace.dependencies]` together only when Shuttle crate
+code changes. Release tags carry both versions
+(`v<workspace-version>-codex.<codex-version>`); binaries installed from
+crates.io have no `CXS_RELEASE_TAG` baked in, so at install time they resolve
+the newest published GitHub Release whose tag starts with
+`v<workspace-version>-codex.` and download the shim assets from that tag.
 
 To publish manually:
 
@@ -47,7 +61,10 @@ done
 
 crates.io versions are immutable: bump `[workspace.package] version` and the
 `cxs-*` versions in `[workspace.dependencies]` together before publishing a new
-version of an already-published crate.
+version of an already-published crate. The workspace version must already have
+a matching `v<workspace-version>-codex.*` GitHub Release so crates.io builds can
+download the shim; use `workflow_dispatch` on `Release` or let the daily
+schedule create one first.
 
 ## Install and activation
 

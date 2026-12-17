@@ -13,7 +13,7 @@ members = [
 resolver = "2"
 
 [workspace.package]
-version = "0.3.2"
+version = "0.3.3"
 edition = "2024"
 license = "Apache-2.0"
 repository = "https://github.com/pengzhendong/codex-shuttle"
@@ -23,13 +23,13 @@ rust-version = "1.85"
 anyhow = "1.0"
 base64 = "0.23"
 clap = { version = "4.5", features = ["derive"] }
-cxs-bridge = { path = "crates/cxs-bridge", version = "0.3.2" }
-cxs-core = { path = "crates/cxs-core", version = "0.3.2" }
-cxs-install = { path = "crates/cxs-install", version = "0.3.2" }
-cxs-mux = { path = "crates/cxs-mux", version = "0.3.2" }
-cxs-probe = { path = "crates/cxs-probe", version = "0.3.2" }
-cxs-sessions = { path = "crates/cxs-sessions", version = "0.3.2" }
-cxs-ssh = { path = "crates/cxs-ssh", version = "0.3.2" }
+cxs-bridge = { path = "crates/cxs-bridge", version = "0.3.3" }
+cxs-core = { path = "crates/cxs-core", version = "0.3.3" }
+cxs-install = { path = "crates/cxs-install", version = "0.3.3" }
+cxs-mux = { path = "crates/cxs-mux", version = "0.3.3" }
+cxs-probe = { path = "crates/cxs-probe", version = "0.3.3" }
+cxs-sessions = { path = "crates/cxs-sessions", version = "0.3.3" }
+cxs-ssh = { path = "crates/cxs-ssh", version = "0.3.3" }
 dirs = "7.0"
 getrandom = "0.4"
 hex = "0.4"

@@ -60,7 +60,7 @@ def select_version(shuttle_version, baseline, targets, requested, repository, re
             if match:
                 versions.add(match[1])
     version_key = lambda value: tuple(map(int, value.split(".")))
-    for candidate in sorted(versions, key=version_key):
+    for candidate in sorted(versions, key=version_key, reverse=True):
         if version_key(candidate) < version_key(baseline):
             continue
         tag = f"v{shuttle_version}-codex.{candidate}"

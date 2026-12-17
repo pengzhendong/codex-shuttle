@@ -28,8 +28,75 @@ const REMOTE_SHA256_FUNCTION: &str = r#"sha256_file() {
   fi
 }"#;
 
-fn shuttle_release_tag() -> &'static str {
-    option_env!("CXS_RELEASE_TAG").unwrap_or(concat!("v", env!("CARGO_PKG_VERSION")))
+fn shuttle_release_tag(release_base: &str) -> Result<String> {
+    if let Some(tag) = option_env!("CXS_RELEASE_TAG") {
+        return Ok(tag.to_owned());
+    }
+    resolve_published_release_tag(release_base)
+}
+
+fn shuttle_release_page_url(release_base: &str, page: u32) -> Result<String> {
+    let repository = release_base
+        .trim_end_matches('/')
+        .strip_prefix("https://github.com/")
+        .and_then(|rest| rest.strip_suffix("/releases/download"))
+        .filter(|repository| repository.matches('/').count() == 1)
+        .with_context(|| {
+            format!(
+                "cannot derive a GitHub repository from Shuttle release base '{release_base}'; pass --shim to install from a custom source"
+            )
+        })?;
+    Ok(format!(
+        "https://github.com/{repository}/releases?page={page}"
+    ))
+}
+
+fn is_numeric_version(value: &str) -> bool {
+    value.split('.').count() == 3
+        && value
+            .split('.')
+            .all(|part| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit()))
+}
+
+fn extract_shuttle_release_tag(html: &str, crate_version: &str) -> Option<String> {
+    let prefix = format!("v{crate_version}-codex.");
+    let mut rest = html;
+    while let Some((_, after_link)) = rest.split_once("/releases/tag/") {
+        let end = after_link
+            .find(|character: char| {
+                !(character.is_ascii_alphanumeric() || matches!(character, '.' | '-' | '+'))
+            })
+            .unwrap_or(after_link.len());
+        let candidate = &after_link[..end];
+        if let Some(codex_version) = candidate.strip_prefix(&prefix) {
+            if is_numeric_version(codex_version) {
+                return Some(candidate.to_owned());
+            }
+        }
+        rest = &after_link[end..];
+    }
+    None
+}
+
+fn resolve_published_release_tag(release_base: &str) -> Result<String> {
+    let crate_version = env!("CARGO_PKG_VERSION");
+    for page in 1..=10_u32 {
+        let url = shuttle_release_page_url(release_base, page)?;
+        let response = tempfile::NamedTempFile::new()?;
+        download(&url, response.path())
+            .with_context(|| format!("could not list Shuttle releases from {url}"))?;
+        let html = fs::read_to_string(response.path())
+            .with_context(|| format!("could not read Shuttle releases from {url}"))?;
+        if let Some(tag) = extract_shuttle_release_tag(&html, crate_version) {
+            return Ok(tag);
+        }
+        if !html.contains("/releases/tag/") {
+            break;
+        }
+    }
+    bail!(
+        "no published Shuttle release matches crate version {crate_version}; publish a Shuttle release for this version or pass --shim <path>"
+    )
 }
 
 fn release_asset_url(release_base: &str, release_tag: &str, asset: &str) -> String {
@@ -224,7 +291,6 @@ pub fn install(
     let package_name = format!("codex-package-{target}.tar.gz");
     let remote_package = format!("/tmp/cxs-{}-codex.tar.gz", profile.name);
     let remote_package_partial = format!("{remote_package}.partial");
-    let release_tag = shuttle_release_tag();
     let codex_tag = format!("rust-v{version}");
     let package_url = release_asset_url(&options.codex_release_base, &codex_tag, &package_name);
     let manifest_url = release_asset_url(
@@ -248,14 +314,16 @@ pub fn install(
         .shim_asset
         .as_deref()
         .context("supported remote platform has no shim asset")?;
-    let shim = match &options.shim {
-        Some(path) => canonical_file(path, "Shuttle shim")?,
-        None => download_shim(
+    let shim = if let Some(path) = &options.shim {
+        canonical_file(path, "Shuttle shim")?
+    } else {
+        let release_tag = shuttle_release_tag(&options.shuttle_release_base)?;
+        download_shim(
             &temporary,
-            release_tag,
+            &release_tag,
             shim_name,
             &options.shuttle_release_base,
-        )?,
+        )?
     };
     let shim_sha256 = sha256_file(&shim)?;
 
@@ -1251,6 +1319,38 @@ mod tests {
         );
         assert!(script.contains("shasum -a 256"));
         assert!(!script.contains("official Linux package has no bubblewrap"));
+    }
+
+    #[test]
+    fn derives_release_page_url_from_github_release_base() {
+        assert_eq!(
+            shuttle_release_page_url(
+                "https://github.com/pengzhendong/codex-shuttle/releases/download",
+                2
+            )
+            .unwrap(),
+            "https://github.com/pengzhendong/codex-shuttle/releases?page=2"
+        );
+        assert!(shuttle_release_page_url("https://mirror.invalid/releases/download", 1).is_err());
+    }
+
+    #[test]
+    fn extracts_newest_matching_release_tag_from_release_page() {
+        let html = r#"
+            <a href="/pengzhendong/codex-shuttle/releases/tag/v0.3.3-codex.0.177.5">newer version</a>
+            <a href="/pengzhendong/codex-shuttle/releases/tag/v0.3.2-codex.0.177.5-beta">prerelease</a>
+            <a href="/pengzhendong/codex-shuttle/releases/tag/v0.3.2-codex.0.177.4">matching</a>
+            <a href="/pengzhendong/codex-shuttle/releases/tag/v0.3.2-codex.0.177.3">older</a>
+        "#;
+        assert_eq!(
+            extract_shuttle_release_tag(html, "0.3.2").as_deref(),
+            Some("v0.3.2-codex.0.177.4")
+        );
+        assert_eq!(extract_shuttle_release_tag(html, "0.9.9"), None);
+        assert_eq!(
+            extract_shuttle_release_tag("<html>no releases</html>", "0.3.2"),
+            None
+        );
     }
 
     #[test]

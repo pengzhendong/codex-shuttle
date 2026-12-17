@@ -192,8 +192,9 @@ Read [Architecture](docs/architecture.md) for protocol details and [Dependency b
 
 ## Releases and compatibility
 
-GitHub Actions checks for stable OpenAI `rust-vX.Y.Z` tags daily at 00:17 UTC and
-processes every unpublished version in order. A version-bound Shuttle release
+GitHub Actions checks for stable OpenAI `rust-vX.Y.Z` tags daily at 00:17 UTC,
+selects the newest unpublished version first, and backfills older pending
+versions on later runs. A version-bound Shuttle release
 is published only after formatting, Clippy, and all workspace tests pass on macOS ARM64,
 macOS x64, Windows x64, Linux x64, and Linux ARM64, and real-package SSH end-to-end tests pass on
 every supported server platform. The matching official Codex packages and Shuttle shims
