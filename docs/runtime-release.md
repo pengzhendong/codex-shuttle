@@ -30,11 +30,23 @@ only one stage of the release process.
 ## crates.io
 
 The workspace crates are also published to crates.io so users with a Rust
-toolchain can run `cargo install cxs-cli`. The `crates-io` job in
-`.github/workflows/release.yml` publishes the current workspace version in
-dependency order after a Shuttle release succeeds, using the
-`CARGO_REGISTRY_TOKEN` repository secret; crates whose version already exists on
-crates.io are skipped, so retries are safe.
+toolchain can run `cargo install cxs-cli`. The `Publish crates.io` workflow
+(`.github/workflows/publish-crates.yml`) publishes the current workspace version
+in dependency order after CI passes on `master` or after a Release run succeeds,
+using the `CARGO_REGISTRY_TOKEN` repository secret. It skips crates whose
+version already exists on crates.io, so retries are safe, and it waits until a
+GitHub Release tagged `v<workspace-version>-codex.*` exists for the current
+workspace version.
+
+crates.io versions follow the workspace crate version, not the Codex runtime
+version. Routine Codex version releases at the same workspace version do not
+publish a new crates.io version; bump `[workspace.package] version` and the
+`cxs-*` versions in `[workspace.dependencies]` together only when Shuttle crate
+code changes. Release tags carry both versions
+(`v<workspace-version>-codex.<codex-version>`); binaries installed from
+crates.io have no `CXS_RELEASE_TAG` baked in, so at install time they resolve
+the newest published GitHub Release whose tag starts with
+`v<workspace-version>-codex.` and download the shim assets from that tag.
 
 To publish manually:
 
@@ -47,7 +59,10 @@ done
 
 crates.io versions are immutable: bump `[workspace.package] version` and the
 `cxs-*` versions in `[workspace.dependencies]` together before publishing a new
-version of an already-published crate.
+version of an already-published crate. The workspace version must already have
+a matching `v<workspace-version>-codex.*` GitHub Release so crates.io builds can
+download the shim; use `workflow_dispatch` on `Release` or let the daily
+schedule create one first.
 
 ## Install and activation
 
