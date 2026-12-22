@@ -1,0 +1,44 @@
+name: Retry Release
+
+permissions:
+  actions: write
+  contents: read
+
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+
+jobs:
+  retry:
+    if: >
+      github.event.workflow_run.conclusion == 'failure' ||
+      github.event.workflow_run.conclusion == 'cancelled'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Retry runner-queue cancellations
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+        run: |
+          set -euo pipefail
+
+          if [ "$RUN_ATTEMPT" -ge 3 ]; then
+            echo "Run $RUN_ID already retried ($RUN_ATTEMPT attempts); leaving for manual inspection."
+            exit 0
+          fi
+
+          non_green=$(gh api "repos/$REPO/actions/runs/$RUN_ID/jobs?per_page=100" --paginate \
+            -q '.jobs[] | select(.conclusion != "success" and .conclusion != "skipped" and .conclusion != null) | [.conclusion, (.runner_name // "")] | @tsv')
+          total=$(printf '%s\n' "$non_green" | grep -c . || true)
+          queue_cancelled=$(printf '%s\n' "$non_green" | awk -F'\t' '$1 == "cancelled" && $2 == ""' | grep -c . || true)
+          if [ "$total" -gt 0 ] && [ "$queue_cancelled" -eq "$total" ]; then
+            gh run rerun "$RUN_ID" --repo "$REPO"
+            echo "All non-green jobs never acquired a runner; rerunning the full run $RUN_ID."
+            exit 0
+          fi
+
+          echo "Run $RUN_ID concluded '$CONCLUSION' with real failures; leaving for manual inspection."
