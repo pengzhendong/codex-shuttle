@@ -213,6 +213,8 @@ jobs:
           name: Codex Shuttle for Codex ${{ needs.prepare.outputs.codex-version }}
           body_path: release-notes.md
           generate_release_notes: true
+          # Compare tag semver so backfilled older Codex versions don't steal Latest.
+          make_latest: legacy
           files: |
             release-staging/cxs-cli-*
             release-staging/cxs-shim-*
