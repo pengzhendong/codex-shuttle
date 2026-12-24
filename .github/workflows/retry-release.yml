@@ -26,7 +26,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          if [ "$RUN_ATTEMPT" -ge 3 ]; then
+          if [ "$RUN_ATTEMPT" -ge 5 ]; then
             echo "Run $RUN_ID already retried ($RUN_ATTEMPT attempts); leaving for manual inspection."
             exit 0
           fi
@@ -36,8 +36,8 @@ jobs:
           total=$(printf '%s\n' "$non_green" | grep -c . || true)
           queue_cancelled=$(printf '%s\n' "$non_green" | awk -F'\t' '$1 == "cancelled" && $2 == ""' | grep -c . || true)
           if [ "$total" -gt 0 ] && [ "$queue_cancelled" -eq "$total" ]; then
-            gh run rerun "$RUN_ID" --repo "$REPO"
-            echo "All non-green jobs never acquired a runner; rerunning the full run $RUN_ID."
+            gh run rerun "$RUN_ID" --repo "$REPO" --failed
+            echo "All non-green jobs never acquired a runner; rerunning failed jobs of run $RUN_ID."
             exit 0
           fi
 
